@@ -4,6 +4,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import LandingAnswers from "@/components/LandingAnswers";
 import LandingFaq from "@/components/LandingFaq";
+import TrialButtons from "@/components/TrialButtons";
 import { SEED_MENTORS, SESSION_PRICE, formatPrice } from "@/lib/data";
 import { scoreMentor } from "@/lib/match";
 import { SESSION_MINUTES } from "@/lib/schedule";
@@ -88,6 +89,7 @@ export default function Home() {
                 멘토로 참여하기
               </Link>
             </div>
+            <TrialButtons />
           </div>
           <div className="hero-preview">
             <div className="preview-concern">

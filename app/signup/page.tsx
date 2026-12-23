@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import TrialButtons from "@/components/TrialButtons";
 import { SEED_MENTORS } from "@/lib/data";
 import { login, loginAsSeedMentor, signUp, useStore } from "@/lib/store";
 import type { Role } from "@/lib/types";
@@ -27,6 +28,7 @@ function SignupForm() {
     <div className="container narrow page">
       <h1 className="page-title">회원가입</h1>
       <p className="page-sub">어떤 역할로 참여하시나요?</p>
+      <TrialButtons />
 
       <form className="form" onSubmit={submit}>
         <div className="role-cards">

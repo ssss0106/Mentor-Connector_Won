@@ -4,9 +4,9 @@
 // 추후 Firebase/Supabase로 교체할 때 이 파일의 함수만 바꾸면 된다.
 
 import { useEffect, useState } from "react";
-import { SEED_MENTORS, SEED_REVIEWS } from "./data";
+import { METHODS, SEED_MENTORS, SEED_REVIEWS, SESSION_PRICE } from "./data";
 import * as shared from "./shared";
-import { dateKey } from "./schedule";
+import { dateKey, upcomingSlots } from "./schedule";
 import type { Doc } from "./shared-ops";
 import { SEED_STUDENTS } from "./seed-students";
 import type { AdminMessage, ChatMessage, GuardianAlert, Inquiry, MentorOffer, MentorSanction, Mentor, MentoringRequest, RequestStatus, StudentProfile, User, Verification, LectureSummary, Review, SafetyReport } from "./types";
@@ -172,6 +172,73 @@ export function login(userId: string) {
 export function logout() {
   update((db) => {
     db.currentUserId = null;
+  });
+}
+
+// ---------- 체험하기 (가입 없이 둘러보기) ----------
+
+export const TRIAL_STUDENT_ID = "u_trial_student";
+const TRIAL_REQUEST_ID = "r_trial";
+const TRIAL_MENTOR_ID = "m2";
+
+// 가짜(데모) 학생 계정과 고민을 만들어 바로 로그인한다. 이미 만든 것이 있으면 그대로 다시 쓴다.
+// 멘토 체험은 승인해 볼 수 있도록 체험 학생의 신청 1건을 함께 넣는다.
+export function startTrial(role: User["role"]) {
+  update((db) => {
+    if (!db.users.some((u) => u.id === TRIAL_STUDENT_ID)) db.users.push({ id: TRIAL_STUDENT_ID, role: "student", name: "체험" });
+    let profile = db.profiles.find((p) => p.userId === TRIAL_STUDENT_ID);
+    if (!profile) {
+      profile = {
+        userId: TRIAL_STUDENT_ID,
+        grade: "고1",
+        region: "강원",
+        interests: ["사회·심리"],
+        desiredMajor: "심리학과",
+        category: "진로",
+        topics: ["전공 선택"],
+        concern: "심리학과에 가고 싶은데, 실제로 뭘 배우는지와 어떤 진로가 있는지 궁금해요.",
+        availableTimes: ["평일 저녁"],
+        guardianRelation: "어머니",
+        guardianPhone: "010-0000-0000", // 가짜 번호
+        openToMentors: false,
+      };
+      db.profiles.push(profile);
+    }
+    if (role === "student") {
+      db.currentUserId = TRIAL_STUDENT_ID;
+      return;
+    }
+
+    let user = db.users.find((u) => u.mentorId === TRIAL_MENTOR_ID);
+    const mentor = SEED_MENTORS.find((m) => m.id === TRIAL_MENTOR_ID)!;
+    if (!user) {
+      user = { id: uid("u"), role: "mentor", name: mentor.name, mentorId: TRIAL_MENTOR_ID };
+      db.users.push(user);
+    }
+    db.currentUserId = user.id;
+
+    // 신청은 하나만 둔다. 다시 체험하면 이어서 보되, 확정 전에 일정이 지나 버렸으면 새 일정으로 다시 넣는다
+    const prev = db.requests.find((r) => r.id === TRIAL_REQUEST_ID);
+    const expired = !!prev && (prev.status === "pending" || prev.status === "approved") && sessionStarted(prev);
+    if (prev && !expired) return;
+    db.requests = db.requests.filter((r) => r.id !== TRIAL_REQUEST_ID);
+    const taken = new Set(db.requests.filter((r) => r.mentorId === TRIAL_MENTOR_ID && r.status !== "cancelled").map((r) => `${r.date} ${r.time}`));
+    const slot = upcomingSlots(mentor.slots ?? [])
+      .flatMap((d) => d.times.map((time) => ({ date: d.date, time })))
+      .find((x) => !taken.has(`${x.date} ${x.time}`));
+    if (!slot) return;
+    db.requests.push({
+      id: TRIAL_REQUEST_ID,
+      studentId: TRIAL_STUDENT_ID,
+      studentName: "체험",
+      mentorId: TRIAL_MENTOR_ID,
+      ...slot,
+      method: METHODS[0],
+      message: profile.concern,
+      price: SESSION_PRICE,
+      status: "pending",
+      createdAt: new Date().toISOString(),
+    });
   });
 }
 

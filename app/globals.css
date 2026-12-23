@@ -110,6 +110,8 @@ main { min-height: calc(100vh - 140px); }
 .hero h1 em { font-style: normal; color: var(--primary); }
 .hero p { font-size: 18px; color: var(--muted); margin: 0 0 36px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.trial { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; font-size: 14px; font-weight: 600; }
+.trial-note { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .feature .num { color: var(--primary); font-weight: 800; font-size: 14px; }
